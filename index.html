@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クリスマスのオルゴール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="preload" as="image" href="assets/bg_room.webp" type="image/webp">
+<style>
+/* VOICE: やさしく、ていねいに。ひとりで静かに聴く夜の声で話しかける。
+   IDEA: 曲を選ぶと、暖炉の部屋のオルゴールがその場で音をつくって鳴りだす。録音は使わない。
+   PICTURE: 雪の村が見える窓、暖炉、ツリー、ふたを開けたアンティークのオルゴール（一枚の絵）。
+            絵の上に、窓の雪・炎のゆらぎ・ツリーの光・シリンダーの回転・くし歯のきらめきを重ねる。
+   COLOUR and TYPE: くるみの茶、ビロードの赤、真鍮の金、クリーム色の文字。見出し Shippori Mincho、本文 Zen Kaku Gothic New。
+   LAYOUT: スマホは絵が全幅、その下に再生パネルと曲の一覧。900px以上は左に額装した絵、右に再生パネルと一覧。 */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#120a06,#120a06);
+  --bg2:light-dark(#1d100a,#1d100a);
+  --cream:light-dark(#f6ecd6,#f6ecd6);
+  --cream-dim:light-dark(#d9c9a8,#d9c9a8);
+  --gold:light-dark(#e8c272,#e8c272);
+  --gold-hi:light-dark(#f8e2a6,#f8e2a6);
+  --gold-deep:light-dark(#a87a2e,#a87a2e);
+  --brass:light-dark(#c8973f,#c8973f);
+  --walnut:light-dark(#4a2a17,#4a2a17);
+  --walnut-deep:light-dark(#24130a,#24130a);
+  --velvet:light-dark(#6b1420,#6b1420);
+  --red:light-dark(#c4313f,#c4313f);
+  --serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{background:#120a06}
+body{
+  overflow-x:clip;min-height:100vh;color:var(--cream);
+  font:400 17px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 15%,rgba(120,60,24,.28),transparent 70%),
+    radial-gradient(ellipse 70% 50% at 85% 90%,rgba(90,20,28,.25),transparent 70%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 900px);
+  background-color:var(--bg);
+}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.35;margin:0}
+
+/* ---------- the painting stage (all layers in % of 1024 x 1536) ---------- */
+.art{margin:0}
+.stage{position:relative;width:100%;max-width:640px;margin:0 auto;aspect-ratio:2/3;overflow:hidden;background:#1a0d07}
+.layers{position:absolute;inset:0;container-type:inline-size}
+.layers>*{position:absolute;pointer-events:none}
+.bg{left:0;top:0;width:100%;height:100%;display:block}
+.bg img{display:block;width:100%;height:100%;object-fit:cover}
+canvas.fx{display:block}
+#cvCyl{opacity:0}
+#cvTree,#cvFx{mix-blend-mode:screen}
+#cvCand.scr,#cvJar.scr{mix-blend-mode:screen}
+.glow{border-radius:50%;mix-blend-mode:screen;opacity:0;will-change:opacity,transform}
+.glow.room{background:radial-gradient(closest-side,rgba(255,150,60,.30),rgba(255,120,40,.12) 45%,transparent)}
+.glow.fire{background:radial-gradient(closest-side,rgba(255,214,140,.55),rgba(255,140,40,.28) 50%,transparent)}
+.glow.candle{background:radial-gradient(closest-side,rgba(255,236,180,.75),rgba(255,170,70,.25) 45%,transparent)}
+.glow.lantern{background:radial-gradient(closest-side,rgba(255,226,160,.55),rgba(255,160,60,.2) 50%,transparent)}
+.glow.jar{background:radial-gradient(closest-side,rgba(255,222,150,.45),rgba(255,150,50,.18) 50%,transparent)}
+.glow.aura{background:radial-gradient(closest-side,rgba(255,206,120,.34),rgba(255,160,70,.14) 50%,transparent)}
+#keyImg{height:auto;opacity:0;transform-origin:0% 50%;transform:translate(0,-50%);
+  --kb:1;filter:sepia(.3) saturate(1.2) hue-rotate(-8deg) brightness(calc(var(--kb) * .92)) drop-shadow(.3cqw .55cqw .4cqw rgba(28,9,0,.6))}
+#keyImg.ok{opacity:1}
+#keyImg[hidden]{display:none}
+.ttl{left:0;right:0;top:2.1%;text-align:center;padding:0 3%}
+.ttl h1{
+  white-space:nowrap;font-weight:700;letter-spacing:.04em;
+  font-size:clamp(16px,6.2vw,44px);font-size:clamp(16px,6cqw,44px);
+  color:var(--gold-hi);
+  background:linear-gradient(180deg,#fff3cc 0%,#f2cf7c 45%,#c9963e 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 .6cqw rgba(255,196,96,.55)) drop-shadow(0 .25cqw .2cqw rgba(0,0,0,.6));
+}
+.ttl p{margin:.2em 0 0;white-space:nowrap;color:var(--cream-dim);font-family:var(--serif);font-weight:500;
+  font-size:clamp(10px,3.2vw,19px);font-size:clamp(10px,2.7cqw,19px);letter-spacing:.04em;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+
+/* ---------- side column ---------- */
+.side{padding:0 16px;max-width:640px;margin:0 auto}
+.panel{
+  position:relative;margin:16px 0 26px;padding:20px 16px 16px;border-radius:16px;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%,rgba(120,30,40,.35),transparent 70%),
+    linear-gradient(180deg,#3a2012,#24130a 60%,#1b0e07);
+  border:1px solid rgba(232,194,114,.55);
+  box-shadow:inset 0 0 0 4px rgba(20,10,5,.7),inset 0 0 0 5px rgba(232,194,114,.28),0 14px 40px rgba(0,0,0,.55);
+}
+.now{text-align:center;padding:0 4px}
+.now h2{font-size:clamp(18px,4.6vw,22px);color:var(--cream);text-wrap:balance;word-break:auto-phrase}
+.now p{margin:4px 0 0;color:var(--cream-dim);font-size:15px}
+.rule{height:1px;margin:12px 10% 0;background:linear-gradient(90deg,transparent,rgba(232,194,114,.6),transparent)}
+.bar{position:relative;height:4px;border-radius:2px;margin:20px 10px 20px;
+  background:linear-gradient(180deg,#2a1a0c,#5a4020);box-shadow:0 1px 0 rgba(255,220,150,.18),inset 0 1px 2px rgba(0,0,0,.7)}
+.bar i{position:relative;display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(180deg,var(--gold-hi),var(--brass))}
+.bar i::after{content:"";position:absolute;right:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff4cf,var(--gold) 45%,var(--gold-deep));box-shadow:0 0 8px rgba(255,200,100,.6)}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:nowrap}
+button,.tg{font:inherit;color:var(--cream);cursor:pointer}
+.nav{min-height:46px;padding:6px 16px;white-space:nowrap;flex:0 1 auto;border-radius:23px;font-size:15px;color:#2a1608;font-weight:700;
+  border:1px solid #f2d38c;background:linear-gradient(180deg,#f1d590,#c99a45 55%,#a47630);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(0,0,0,.5)}
+.big{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;padding:0;
+  border:2px solid #f6dc9a;
+  background:radial-gradient(circle at 35% 28%,#fff0c4 0%,#e2b660 28%,#b07e32 62%,#6e4a18 100%);
+  box-shadow:0 0 0 5px rgba(36,19,10,.9),0 0 0 6px rgba(232,194,114,.5),0 6px 18px rgba(0,0,0,.6),inset 0 -3px 6px rgba(0,0,0,.35)}
+.big svg{width:30px;height:30px;fill:#2a1608}
+.big[aria-label="とめる"]{box-shadow:0 0 0 5px rgba(36,19,10,.9),0 0 0 6px rgba(232,194,114,.7),0 0 22px rgba(255,190,90,.45),inset 0 -3px 6px rgba(0,0,0,.35)}
+.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:18px}
+.vol{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;padding:0 6px;width:100%;justify-content:center}
+.vol input{-webkit-appearance:none;appearance:none;width:min(220px,60vw);height:44px;background:transparent;margin:0}
+.vol input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold-deep),var(--gold));box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.vol input::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gold-deep),var(--gold))}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;border:1px solid #fff0c4;
+  background:radial-gradient(circle at 35% 30%,#fff4cf,var(--gold) 45%,var(--gold-deep));box-shadow:0 2px 5px rgba(0,0,0,.6)}
+.vol input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:1px solid #fff0c4;
+  background:radial-gradient(circle at 35% 30%,#fff4cf,var(--gold) 45%,var(--gold-deep))}
+.tg{position:relative;display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:4px 14px 4px 10px;border-radius:22px;font-size:15px;
+  border:1px solid rgba(232,194,114,.35);background:rgba(20,10,5,.45)}
+.tg input{-webkit-appearance:none;appearance:none;margin:0;flex:none;width:34px;height:20px;border-radius:10px;cursor:pointer;
+  background:#2a1a0e;border:1px solid rgba(232,194,114,.5);position:relative;transition:background .2s}
+.tg input::before{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#8a7454;transition:transform .2s,background .2s}
+.tg input:checked{background:linear-gradient(180deg,#7a1a26,#a3263a)}
+.tg input:checked::before{transform:translateX(14px);background:radial-gradient(circle at 35% 30%,#fff4cf,var(--gold) 50%,var(--gold-deep))}
+.tg:has(input:checked){border-color:var(--gold);background:rgba(232,194,114,.12)}
+.tg:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:3px}
+.tg input:focus-visible{outline:none}
+.note{font-size:14px;color:var(--cream-dim);margin:14px 0 0;text-align:center}
+/* songs */
+h3{font-size:20px;color:var(--gold);margin:0 0 12px;display:flex;align-items:center;gap:12px}
+h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(232,194,114,.6),transparent)}
+.songs{list-style:none;padding:0;margin:0 0 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:600px) and (max-width:899px){.songs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.song{width:100%;min-height:64px;text-align:left;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-radius:8px;
+  border:1px solid rgba(232,194,114,.45);
+  background:linear-gradient(180deg,#4a3418,#33230f 55%,#2a1c0c);
+  box-shadow:inset 0 1px 0 rgba(255,230,170,.18),inset 0 0 0 3px rgba(18,10,4,.55),inset 0 0 0 4px rgba(232,194,114,.18),0 2px 8px rgba(0,0,0,.45);
+  transition:box-shadow .3s,border-color .3s}
+.song .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--gold-deep);background:radial-gradient(circle at 35% 30%,#7a5a30,#3a2810)}
+.song b{display:block;font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.35;color:#f6e3b4;text-shadow:0 1px 0 rgba(0,0,0,.7)}
+.song small{display:block;font-size:13px;color:var(--cream-dim);line-height:1.45}
+.song .len{font-size:13px;color:var(--cream-dim);white-space:nowrap}
+.song[aria-pressed=true]{border-color:var(--gold-hi);
+  box-shadow:inset 0 1px 0 rgba(255,230,170,.3),inset 0 0 0 3px rgba(18,10,4,.55),inset 0 0 0 4px rgba(232,194,114,.5),0 0 18px rgba(255,190,90,.45),0 2px 8px rgba(0,0,0,.45)}
+.song[aria-pressed=true] .dot{background:radial-gradient(circle at 35% 30%,#ff8a8a,var(--red) 55%,#6b1420);border-color:var(--gold)}
+button:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+footer{padding:0 0 40px}
+footer ol{margin:0 0 12px;padding-left:1.4em}
+footer p{color:var(--cream-dim);font-size:14px;margin:4px 0}
+
+/* ---------- wide screens: framed painting left, player right ---------- */
+@media (min-width:900px){
+  .page{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,3.4vw,56px);align-items:start;
+    max-width:1560px;margin:0 auto;padding:4vh clamp(24px,3vw,48px) 0}
+  .art{position:sticky;top:4vh;padding:0}
+  .stage{width:auto;max-width:none;height:min(92vh,calc((100vw - 500px) * 1.5));margin:0;
+    box-shadow:0 0 0 1px #f3d58e,0 0 0 4px #3a2210,0 0 0 5px #b8893a,0 0 0 9px #24130a,0 0 0 10px rgba(232,194,114,.55),0 24px 60px rgba(0,0,0,.75)}
+  .side{max-width:600px;margin:0;padding:0 0 0 4px}
+  .panel{margin-top:0}
+}
+@media (max-width:400px){.ctrls{gap:8px}.nav{padding:6px 11px;font-size:14px}.big{width:72px;height:72px}.panel{padding-left:12px;padding-right:12px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<figure class="art">
+  <div class="stage" id="stage">
+    <div class="layers" id="layers">
+      <picture class="bg">
+        <source srcset="assets/bg_room.webp" type="image/webp">
+        <img id="art" src="assets/bg_room.jpg" width="1024" height="1536" alt="暖炉の火が燃える部屋。窓の外は雪の村、右にはクリスマスツリー、手前のテーブルにはふたの開いたアンティークのオルゴール。" decoding="async">
+      </picture>
+      <canvas class="fx" id="cvCyl" aria-hidden="true"></canvas>
+      <canvas class="fx" id="cvSnow" aria-hidden="true"></canvas>
+      <canvas class="fx" id="cvCand" aria-hidden="true"></canvas>
+      <canvas class="fx" id="cvJar" aria-hidden="true"></canvas>
+      <div id="glows" aria-hidden="true" style="inset:0"></div>
+      <canvas class="fx" id="cvTree" aria-hidden="true"></canvas>
+      <canvas class="fx" id="cvFx" aria-hidden="true"></canvas>
+      <img id="keyImg" src="assets/key.png" alt="" aria-hidden="true">
+      <header class="ttl">
+        <h1>クリスマスのオルゴール</h1>
+        <p class="sub">オルゴールの音色で聴く、クリスマスの10曲</p>
+      </header>
+    </div>
+  </div>
+</figure>
+
+<main class="side">
+<section class="panel" aria-label="再生">
+  <div class="now" aria-live="polite">
+    <h2 id="nowTitle">曲をえらんで、ボタンをおしてください</h2>
+    <p id="nowBy">&nbsp;</p>
+  </div>
+  <div class="rule" aria-hidden="true"></div>
+  <div class="bar" role="progressbar" aria-label="曲の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
+  <div class="ctrls">
+    <button class="nav" id="prev" type="button">◀ 前の曲</button>
+    <button class="big" id="play" type="button" aria-label="再生する"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4 L20 12 L7 20 Z"/></svg></button>
+    <button class="nav" id="next" type="button">次の曲 ▶</button>
+  </div>
+  <div class="opts">
+    <label class="vol">音量 <input type="range" id="vol" min="0" max="100" value="70" aria-label="音量"></label>
+    <label class="tg"><input type="checkbox" id="loop"> くりかえす</label>
+    <label class="tg"><input type="checkbox" id="all"> つづけて全部</label>
+    <label class="tg"><input type="checkbox" id="mech"> ゼンマイの音</label>
+  </div>
+  <p class="note" id="msg">iPhoneで音が出ないときは、本体の横のマナースイッチ（消音）を切ってください。</p>
+</section>
+
+<section aria-labelledby="listH">
+  <h3 id="listH">曲のリスト</h3>
+  <ul class="songs" id="songs"></ul>
+</section>
+
+<footer>
+  <h3>使い方</h3>
+  <ol>
+    <li>聴きたい曲のボタンをおします。</li>
+    <li>まんなかの丸いボタンで、とめたり、また鳴らしたりできます。</li>
+    <li>「くりかえす」や「つづけて全部」をえらぶと、ゆっくり聴きつづけられます。</li>
+  </ol>
+  <p>音はこのページの中でつくっています（録音は使っていません）。本物のオルゴールのしくみ（金属の歯のふるえ・木の箱の響き）をまねて音を合成しています。</p>
+  <p>この試作版は2026年11月につくりました。</p>
+</footer>
+</main>
+</div>
+<script>
+{
+/*SONGS-START*/
+const SONGS = [
+  {id:"jingle", ja:"ジングルベル", en:"Jingle Bells", by:"ピアポント", mood:"そりの鈴のように軽やかに", key:"G", bpm:138, beatsPerBar:4, pickup:0,
+   notes:"D5:1 B5:1 A5:1 G5:1 D5:3 D5:0.5 D5:0.5 D5:1 B5:1 A5:1 G5:1 E5:4 E5:1 C6:1 B5:1 A5:1 F#5:4 D6:1 D6:1 C6:1 A5:1 B5:4 "+
+         "D5:1 B5:1 A5:1 G5:1 D5:4 D5:1 B5:1 A5:1 G5:1 E5:3 E5:1 E5:1 C6:1 B5:1 A5:1 D6:1 D6:1 D6:1 D6:1 E6:1 D6:1 C6:1 A5:1 G5:3 R:1 "+
+         "B5:1 B5:1 B5:2 B5:1 B5:1 B5:2 B5:1 D6:1 G5:1.5 A5:0.5 B5:4 C6:1 C6:1 C6:1.5 C6:0.5 C6:1 B5:1 B5:1 B5:0.5 B5:0.5 B5:1 A5:1 A5:1 B5:1 A5:2 D6:2 "+
+         "B5:1 B5:1 B5:2 B5:1 B5:1 B5:2 B5:1 D6:1 G5:1.5 A5:0.5 B5:4 C6:1 C6:1 C6:1.5 C6:0.5 C6:1 B5:1 B5:1 B5:0.5 B5:0.5 D6:1 D6:1 C6:1 A5:1 G5:4"},
+  {id:"silent", ja:"きよしこの夜", en:"Silent Night", by:"グルーバー", mood:"ゆっくり、しずかに", key:"C", bpm:156, beatsPerBar:6, pickup:0,
+   notes:"G5:3 A5:1 G5:2 E5:6 G5:3 A5:1 G5:2 E5:6 D6:4 D6:2 B5:6 C6:4 C6:2 G5:6 "+
+         "A5:4 A5:2 C6:3 B5:1 A5:2 G5:3 A5:1 G5:2 E5:6 A5:4 A5:2 C6:3 B5:1 A5:2 G5:3 A5:1 G5:2 E5:6 "+
+         "D6:4 D6:2 F6:3 D6:1 B5:2 C6:6 E6:6 C6:3 G5:1 E5:2 G5:3 F5:1 D5:2 C5:6"},
+  {id:"joy", ja:"もろびとこぞりて", en:"Joy to the World", by:"メイソン編曲", mood:"よろこびにあふれて", key:"D", bpm:76, beatsPerBar:2, pickup:0,
+   notes:"D6:1 C#6:0.75 B5:0.25 A5:1.5 G5:0.5 F#5:1 E5:1 D5:1.5 A5:0.5 B5:1.5 B5:0.5 C#6:1.5 C#6:0.5 D6:1.5 D6:0.5 "+
+         "D6:0.5 C#6:0.5 B5:0.5 A5:0.5 A5:0.75 G5:0.25 F#5:0.5 D6:0.5 D6:0.5 C#6:0.5 B5:0.5 A5:0.5 A5:0.75 G5:0.25 F#5:0.5 F#5:0.5 "+
+         "F#5:0.5 F#5:0.5 F#5:0.5 F#5:0.25 G5:0.25 A5:1.5 G5:0.25 F#5:0.25 E5:0.5 E5:0.5 E5:0.5 E5:0.25 F#5:0.25 G5:1.5 F#5:0.25 E5:0.25 "+
+         "D5:0.5 D6:1 B5:0.5 A5:0.75 G5:0.25 F#5:0.5 G5:0.5 F#5:1 E5:1 D5:2"},
+  {id:"deck", ja:"ひいらぎかざろう", en:"Deck the Halls", by:"ウェールズ民謡", mood:"にぎやかに、楽しく", key:"G", bpm:126, beatsPerBar:4, pickup:0,
+   notes:"D6:1.5 C6:0.5 B5:1 A5:1 G5:1 A5:1 B5:1 G5:1 A5:0.5 B5:0.5 C6:0.5 A5:0.5 B5:1.5 A5:0.5 G5:1 F#5:1 G5:2 "+
+         "D6:1.5 C6:0.5 B5:1 A5:1 G5:1 A5:1 B5:1 G5:1 A5:0.5 B5:0.5 C6:0.5 A5:0.5 B5:1.5 A5:0.5 G5:1 F#5:1 G5:2 "+
+         "A5:1.5 B5:0.5 C6:1 A5:1 B5:1.5 C6:0.5 D6:1 A5:1 B5:0.5 C#6:0.5 D6:1 E6:0.5 F#6:0.5 G6:1 F#6:1 E6:1 D6:2 "+
+         "D6:1.5 C6:0.5 B5:1 A5:1 G5:1 A5:1 B5:1 G5:1 C6:0.5 C6:0.5 C6:0.5 C6:0.5 B5:1.5 A5:0.5 G5:1 F#5:1 G5:2"},
+  {id:"wish", ja:"おめでとうクリスマス", en:"We Wish You a Merry Christmas", by:"イギリス民謡", mood:"みんなでお祝いするように", key:"G", bpm:132, beatsPerBar:3, pickup:1,
+   notes:"D5:1 G5:1 G5:0.5 A5:0.5 G5:0.5 F#5:0.5 E5:1 E5:1 E5:1 A5:1 A5:0.5 B5:0.5 A5:0.5 G5:0.5 F#5:1 D5:1 D5:1 "+
+         "B5:1 B5:0.5 C6:0.5 B5:0.5 A5:0.5 G5:1 E5:1 D5:0.5 D5:0.5 E5:1 A5:1 F#5:1 G5:2 "+
+         "D5:1 G5:1 G5:1 G5:1 F#5:2 F#5:1 G5:1 F#5:1 E5:1 D5:2 A5:1 B5:1 A5:1 G5:1 D6:1 D5:1 D5:0.5 D5:0.5 E5:1 A5:1 F#5:1 G5:2 "+
+         "D5:1 G5:1 G5:0.5 A5:0.5 G5:0.5 F#5:0.5 E5:1 E5:1 E5:1 A5:1 A5:0.5 B5:0.5 A5:0.5 G5:0.5 F#5:1 D5:1 D5:1 "+
+         "B5:1 B5:0.5 C6:0.5 B5:0.5 A5:0.5 G5:1 E5:1 D5:0.5 D5:0.5 E5:1 A5:1 F#5:1 G5:3"},
+  {id:"tanne", ja:"もみの木", en:"O Tannenbaum", by:"ドイツ民謡", mood:"あたたかく、ゆったりと", key:"F", bpm:88, beatsPerBar:3, pickup:1,
+   notes:"C5:1 F5:0.75 F5:0.25 F5:1.5 G5:0.5 A5:0.75 A5:0.25 A5:1.5 A5:0.5 G5:0.5 A5:0.5 Bb5:1 E5:1 G5:1 F5:1 "+
+         "C5:1 F5:0.75 F5:0.25 F5:1.5 G5:0.5 A5:0.75 A5:0.25 A5:1.5 A5:0.5 G5:0.5 A5:0.5 Bb5:1 E5:1 G5:1 F5:1 "+
+         "C6:0.5 C6:0.5 A5:0.5 D6:1.5 C6:0.5 C6:0.5 Bb5:0.5 Bb5:1.5 Bb5:0.5 Bb5:0.5 G5:0.5 C6:1.5 Bb5:0.5 Bb5:0.5 A5:0.5 A5:1.5 "+
+         "C5:1 F5:0.75 F5:0.25 F5:1.5 G5:0.5 A5:0.75 A5:0.25 A5:1.5 A5:0.5 G5:0.5 A5:0.5 Bb5:1 E5:1 G5:1 F5:2"},
+  {id:"noel", ja:"まきびと羊を", en:"The First Noel", by:"イギリス伝承曲", mood:"なつかしく、おだやかに", key:"D", bpm:104, beatsPerBar:3, pickup:1,
+   notes:"F#5:0.5 E5:0.5 D5:1.5 E5:0.5 F#5:0.5 G5:0.5 A5:2 B5:0.5 C#6:0.5 D6:1 C#6:1 B5:1 A5:2 B5:0.5 C#6:0.5 D6:1 C#6:1 B5:1 A5:1 B5:1 C#6:1 D6:1 A5:1 G5:1 F#5:2 "+
+         "F#5:0.5 E5:0.5 D5:1.5 E5:0.5 F#5:0.5 G5:0.5 A5:2 B5:0.5 C#6:0.5 D6:1 C#6:1 B5:1 A5:2 B5:0.5 C#6:0.5 D6:1 C#6:1 B5:1 A5:1 B5:1 C#6:1 D6:1 A5:1 G5:1 F#5:2 "+
+         "F#5:0.5 E5:0.5 D5:1.5 E5:0.5 F#5:0.5 G5:0.5 A5:2 D6:0.5 C#6:0.5 B5:2 B5:1 A5:2 B5:0.5 C#6:0.5 D6:1 C#6:1 B5:1 A5:1 B5:1 C#6:1 D6:1 A5:1 G5:1 F#5:2"},
+  {id:"adeste", ja:"神の御子は今宵しも", en:"O Come, All Ye Faithful", by:"ウェイドとされる", mood:"おごそかに、あたたかく", key:"G", bpm:100, beatsPerBar:4, pickup:1,
+   notes:"G5:1 G5:2 D5:1 G5:1 A5:2 D5:2 B5:1 A5:1 B5:1 C6:1 B5:2 A5:1 G5:1 G5:2 F#5:1 E5:1 F#5:1 G5:1 A5:1 B5:1 F#5:2 E5:1.5 D5:0.5 D5:4 "+
+         "D6:2 C6:1 B5:1 C6:2 B5:2 A5:1 B5:1 G5:1 A5:1 F#5:1.5 E5:0.5 D5:1 "+
+         "G5:1 G5:1 F#5:1 G5:1 A5:1 G5:2 D5:1 B5:1 B5:1 A5:1 B5:1 C6:1 B5:2 A5:1 B5:1 C6:1 B5:1 A5:1 G5:1 F#5:2 G5:1 C6:1 B5:2 A5:1.5 G5:0.5 G5:3"},
+  {id:"hark", ja:"天には栄え", en:"Hark! The Herald Angels Sing", by:"メンデルスゾーン", mood:"明るく、高らかに", key:"G", bpm:112, beatsPerBar:4, pickup:1,
+   notes:"D5:1 G5:1 G5:1.5 F#5:0.5 G5:1 B5:1 B5:1 A5:2 D6:1 D6:1 D6:1.5 C6:0.5 B5:1 A5:1 B5:1 "+
+         "D5:1 G5:1 G5:1.5 F#5:0.5 G5:1 E5:1 E5:1 D5:2 D6:1 A5:1 A5:1.5 G5:0.5 F#5:1 E5:1 D5:2 "+
+         "D5:1 D5:1 D5:1 G5:1 C6:1 B5:1 B5:1 A5:1 D5:1 D5:1 D5:1 G5:1 C6:1 B5:1 B5:1 A5:1 "+
+         "E6:1.5 E6:0.5 E6:1 D6:1 C6:1 B5:1 C6:2 A5:1 B5:0.5 C6:0.5 D6:1.5 G5:0.5 G5:1 A5:1 B5:2 "+
+         "E6:1.5 E6:0.5 E6:1 D6:1 C6:1 B5:1 C6:2 A5:1 B5:0.5 C6:0.5 D6:1.5 G5:0.5 G5:1 A5:1 G5:2"},
+  {id:"gloria", ja:"荒野の果てに", en:"Angels We Have Heard on High", by:"フランス伝承曲", mood:"空にひびくように", key:"F", bpm:116, beatsPerBar:4, pickup:0,
+   notes:"A5:1 A5:1 A5:1 C6:1 C6:1.5 Bb5:0.5 A5:2 A5:1 G5:1 A5:1 C6:1 A5:1.5 G5:0.5 F5:2 "+
+         "A5:1 A5:1 A5:1 C6:1 C6:1.5 Bb5:0.5 A5:2 A5:1 G5:1 A5:1 C6:1 A5:1.5 G5:0.5 F5:2 "+
+         "C6:2 D6:0.5 C6:0.5 Bb5:0.5 A5:0.5 Bb5:2 C6:0.5 Bb5:0.5 A5:0.5 G5:0.5 A5:2 Bb5:0.5 A5:0.5 G5:0.5 F5:0.5 G5:1.5 C5:0.5 C5:2 F5:1 G5:1 A5:1 Bb5:1 A5:2 G5:2 "+
+         "C6:2 D6:0.5 C6:0.5 Bb5:0.5 A5:0.5 Bb5:2 C6:0.5 Bb5:0.5 A5:0.5 G5:0.5 A5:2 Bb5:0.5 A5:0.5 G5:0.5 F5:0.5 G5:1.5 C5:0.5 C5:2 F5:1 G5:1 A5:1 Bb5:1 A5:2 G5:2 F5:4"}
+];
+/*SONGS-END*/
+
+const PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function noteToMidi(name){
+  const m = /^([A-G])(#|b)?(\d)$/.exec(name);
+  if(!m) return null;
+  return 12*(Number(m[3])+1) + PC[m[1]] + (m[2]==="#"?1:m[2]==="b"?-1:0);
+}
+function keyPc(k){ return (PC[k[0]] + (k[1]==="#"?1:k[1]==="b"?-1:0) + 12) % 12; }
+
+/* melody + simple bass on strong beats, in seconds, with a gentle ritardando at the end */
+function buildSong(song){
+  const notes = []; let beat = 0;
+  for(const tok of song.notes.trim().split(/\s+/)){
+    const [n, d] = tok.split(":"); const len = parseFloat(d);
+    if(n !== "R") notes.push({b:beat, d:len, m:noteToMidi(n)});
+    beat += len;
+  }
+  const total = beat, tonic = keyPc(song.key), bpb = song.beatsPerBar, bass = [];
+  for(let s = song.pickup; s < total - 0.01; s += bpb){
+    const marks = [[s, .55]];
+    if(bpb === 4 || bpb === 6) marks.push([s + bpb/2, .38]);
+    for(const [t, v] of marks){
+      const cover = notes.find(n => n.b <= t + 1e-6 && n.b + n.d > t + 1e-6);
+      if(!cover) continue;
+      const rel = (cover.m % 12 - tonic + 12) % 12;
+      const off = [0,4,7].includes(rel) ? 0 : [7,11,2].includes(rel) ? 7 : [5,9].includes(rel) ? 5 : 7;
+      const root = (tonic + off) % 12;
+      bass.push({b:t, m:55 + ((root - 7 + 12) % 12), v, bass:true});
+    }
+  }
+  const spb = 60 / song.bpm, rit = notes.length > 2 ? notes[notes.length-2].b : total;
+  const sec = b => b*spb + (b > rit ? (b - rit)*spb*0.4 : 0);
+  /* melody notes on strong beats are struck a little harder */
+  const accent = b => {
+    const pos = (((b - song.pickup) % bpb) + bpb) % bpb;
+    if(pos < 0.01 || pos > bpb - 0.01) return 1.12;
+    if((bpb === 4 || bpb === 6) && Math.abs(pos - bpb/2) < 0.01) return 1.05;
+    return 0.96;
+  };
+  const events = notes.map(n => ({t:sec(n.b), m:n.m, v:accent(n.b), bass:false}))
+    .concat(bass.map(x => ({t:sec(x.b), m:x.m, v:x.v, bass:true})))
+    .sort((a, b) => a.t - b.t);
+  if(events.length){
+    const lastT = events[events.length-1].t;
+    for(const e of events) if(e.t >= lastT - 1e-6) e.last = true;
+  }
+  return {events, duration: sec(total)};
+}
+const BUILT = SONGS.map(buildSong);
+/* note events for the visuals (filled in tine(), read in the animation loop) */
+const VQ = [];
+let visOn = false;
+
+const $ = id => document.getElementById(id);
+const stage = $("stage"), nowTitle = $("nowTitle"), nowBy = $("nowBy"), barFill = $("barFill"), bar = $("bar");
+const playBtn = $("play"), playIcon = $("playIcon"), volEl = $("vol"), loopEl = $("loop"), allEl = $("all"), msg = $("msg"), list = $("songs");
+const PLAY_D = "M7 4 L20 12 L7 20 Z", STOP_D = "M6 6 H18 V18 H6 Z";
+
+/* settings */
+const store = {vol:70, loop:false, all:false, mech:true};
+try{ const s = JSON.parse(localStorage.getItem("xmas-orgel") || "{}"); Object.assign(store, s); }catch(e){}
+function save(){ try{ localStorage.setItem("xmas-orgel", JSON.stringify(store)); }catch(e){} }
+const mechEl = $("mech");
+volEl.value = String(store.vol); loopEl.checked = !!store.loop; allEl.checked = !!store.all; mechEl.checked = !!store.mech;
+const MSG0 = msg.textContent, PREP = "準備しています…", NOAUDIO = "このブラウザでは音を鳴らせないようです。別のブラウザでおためしください。";
+
+/* audio: every note is synthesised once into a stereo AudioBuffer, then played back */
+let ctx = null, master = null, noiseBuf = null;
+const SAMPLES = new Map();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function lcg(seed){ let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+
+/* small parlour: early reflections, then a diffuse tail that darkens as it fades */
+function makeRoom(c){
+  const sr = c.sampleRate, len = Math.floor(sr * 2.2), buf = c.createBuffer(2, len, sr), rnd = lcg(90210);
+  const taps = [[0.0068, .55], [0.0112, -.42], [0.0167, .36], [0.0231, -.30], [0.0294, .25], [0.0362, -.20]];
+  for(let ch = 0; ch < 2; ch++){
+    const d = new Float32Array(len); let lp = 0;
+    for(let i = 0; i < len; i++){
+      const t = i / sr;
+      const fc = 1300 + 7200 * Math.exp(-t * 2.4);
+      const a = 1 - Math.exp(-2 * Math.PI * fc / sr);
+      lp += a * ((rnd() * 2 - 1) - lp);
+      const onset = t < 0.014 ? t / 0.014 : 1;
+      d[i] = lp * Math.exp(-t * 3.3) * onset * 0.9;
+    }
+    const stretch = ch ? 1.09 : 1, sign = ch ? -1 : 1;
+    for(const [tt, amp] of taps){
+      const k = Math.floor(tt * stretch * sr);
+      if(k + 2 < len){ d[k] += amp * sign * 0.6; d[k+1] += amp * sign * 0.3; d[k+2] += amp * sign * 0.1; }
+    }
+    buf.getChannelData(ch).set(d);
+  }
+  return buf;
+}
+
+/* one tine of the comb: a tuned steel tooth with lead weights, plucked by a pin */
+function synthNote(midi){
+  const sr = ctx.sampleRate, nyq = sr * 0.45, f = 440 * Math.pow(2, (midi - 69) / 12), rnd = lcg(midi * 7919 + 13);
+  const k = clamp((90 - midi) / 35, 0, 1);            /* 1 = low tooth, 0 = high tooth */
+  const tau = 0.28 + 0.62 * k;                         /* tail time constant: low ~4 s, high ~1.5 s audible */
+  const dur = clamp(tau * 6.2 + 0.25, 1.8, 4.2), n = Math.floor(sr * dur);
+  const M = new Float32Array(n), L = new Float32Array(n), R = new Float32Array(n);
+  const hf = clamp(1.15 - (midi - 60) / 34, 0.3, 1.15); /* fewer bright partials on high teeth */
+  const beat = 0.6 + rnd() * 0.9;
+  const add = (out, fr, amp, tc) => {
+    if(fr >= nyq || amp <= 0) return;
+    const w = 2 * Math.PI * fr / sr, dk = Math.exp(-1 / (tc * sr));
+    const cr = Math.cos(w) * dk, ci = Math.sin(w) * dk, end = Math.min(n, Math.ceil(tc * sr * 9.5));
+    let re = amp, im = 0;
+    for(let i = 0; i < end; i++){ out[i] += im; const nr = re * cr - im * ci; im = re * ci + im * cr; re = nr; }
+  };
+  /* fundamental: long sweet tail + a quick bright first stage */
+  add(M, f, 0.64, tau);
+  add(M, f, 0.36, 0.06 + 0.06 * k);
+  /* slightly detuned twin -> gentle shimmer; different on each side for width */
+  add(L, f + beat, 0.15, tau * 0.85);
+  add(R, f - beat * 0.8, 0.15, tau * 0.85);
+  /* inharmonic upper modes, faster decay the higher they are */
+  add(M, f * 2.006, 0.045 * hf, 0.035);
+  add(M, f * (3.04 + 0.12 * rnd()), 0.20 * hf, Math.min(0.5, 0.16 + 0.26 * k));
+  add(M, f * (5.36 + 0.08 * rnd()), 0.085 * hf, 0.08 + 0.06 * k);
+  add(M, f * (8.85 + 0.12 * rnd()), 0.035 * hf * hf, 0.03 + 0.02 * k);
+  /* soft 1.5 ms attack */
+  const att = Math.max(1, Math.floor(sr * 0.0015));
+  for(let i = 0; i < att && i < n; i++){ const e = 0.5 - 0.5 * Math.cos(Math.PI * i / att); M[i] *= e; L[i] *= e; R[i] *= e; }
+  /* pluck transient: short band-passed noise (~4.2 kHz) + tiny metallic pin tick */
+  const tn = Math.floor(sr * 0.008), fc = Math.min(4200 + rnd() * 900, nyq * 0.8);
+  const w0 = 2 * Math.PI * fc / sr, alpha = Math.sin(w0) / (2 * 1.3), a0 = 1 + alpha;
+  const b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w0) / a0, a2 = (1 - alpha) / a0;
+  const tickF = Math.min(6800 + rnd() * 1200, nyq * 0.9), tickW = 2 * Math.PI * tickF / sr;
+  for(const out of [L, R]){
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for(let i = 0; i < tn; i++){
+      const t = i / sr, x = rnd() * 2 - 1;
+      const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y;
+      const env = (t < 0.0003 ? t / 0.0003 : 1) * Math.exp(-t / 0.0017);
+      out[i] += y * env * 0.22 + Math.sin(tickW * i) * Math.exp(-t / 0.0005) * 0.06;
+    }
+  }
+  /* pan by pitch like a comb (low left, high right), equal power, baked in */
+  const p = clamp((midi - 73) / 18, -1, 1) * 0.35, ang = (p + 1) * Math.PI / 4;
+  const gL = Math.cos(ang) * Math.SQRT2, gR = Math.sin(ang) * Math.SQRT2;
+  let peak = 1e-6;
+  for(let i = 0; i < n; i++){
+    L[i] = (L[i] + M[i]) * gL; R[i] = (R[i] + M[i]) * gR;
+    const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); if(a > peak) peak = a;
+  }
+  const fade = Math.floor(sr * 0.08), sc = 1 / peak;
+  for(let i = 0; i < n; i++){
+    const e = i > n - fade ? (n - i) / fade : 1;
+    L[i] *= sc * e; R[i] *= sc * e;
+  }
+  const buf = ctx.createBuffer(2, n, sr);
+  buf.getChannelData(0).set(L); buf.getChannelData(1).set(R);
+  return buf;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function prepare(song, token){
+  const need = [...new Set(song.events.map(e => e.m))].filter(m => !SAMPLES.has(m));
+  if(!need.length) return true;
+  msg.textContent = PREP;
+  await wait(30);
+  let t0 = performance.now();
+  for(const m of need){
+    if(token !== playToken) return false;
+    SAMPLES.set(m, synthNote(m));
+    if(performance.now() - t0 > 35){ await wait(0); t0 = performance.now(); }
+  }
+  if(msg.textContent === PREP) msg.textContent = MSG0;
+  return token === playToken;
+}
+
+function ensureAudio(){
+  if(!ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) throw new Error("no audio");
+    ctx = new AC();
+    master = ctx.createGain();
+    /* wooden box colour */
+    const eq = [["peaking", 220, 1.2, 4], ["peaking", 520, 1.0, 2], ["peaking", 1800, 1.0, 1.5], ["highshelf", 9000, 0.7, -4]].map(([type, fr, q, g]) => {
+      const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = g; return b;
+    });
+    master.connect(eq[0]); for(let i = 1; i < eq.length; i++) eq[i-1].connect(eq[i]);
+    const box = eq[eq.length-1];
+    /* gentle limiter */
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25;
+    const dry = ctx.createGain(); dry.gain.value = 0.88;
+    const pre = ctx.createDelay(0.1); pre.delayTime.value = 0.015;
+    const conv = ctx.createConvolver(); conv.buffer = makeRoom(ctx);
+    const wet = ctx.createGain(); wet.gain.value = 0.2;
+    box.connect(dry); dry.connect(lim);
+    box.connect(pre); pre.connect(conv); conv.connect(wet); wet.connect(lim);
+    lim.connect(ctx.destination);
+    applyVolume();
+    /* silent blip inside the click, to unlock older iOS */
+    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0);
+  }
+  if(ctx.state === "suspended") ctx.resume();
+}
+function applyVolume(){ if(master) master.gain.value = Math.pow(store.vol/100, 1.6) * 0.9; }
+
+/* faint governor whirr while the cylinder turns */
+let mech = null;
+function mechSet(on){
+  if(!ctx) return;
+  const t = ctx.currentTime;
+  if(on && !mech){
+    if(!noiseBuf){
+      const len = ctx.sampleRate * 2, rnd = lcg(4242), d = new Float32Array(len);
+      for(let i = 0; i < len; i++) d[i] = rnd() * 2 - 1;
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); noiseBuf.getChannelData(0).set(d);
+    }
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 0.7;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+    const am = ctx.createGain(); am.gain.value = 0.6;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 21; const lg = ctx.createGain(); lg.gain.value = 0.3;
+    const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.33; const lg2 = ctx.createGain(); lg2.gain.value = 0.15;
+    lfo.connect(lg); lg.connect(am.gain); lfo2.connect(lg2); lg2.connect(am.gain);
+    const lvl = ctx.createGain(); lvl.gain.setValueAtTime(0, t); lvl.gain.linearRampToValueAtTime(0.05, t + 0.6);
+    src.connect(bp); bp.connect(lp); lp.connect(am); am.connect(lvl); lvl.connect(master);
+    src.start(t); lfo.start(t); lfo2.start(t);
+    mech = {src, lfo, lfo2, lvl};
+  } else if(!on && mech){
+    const m = mech; mech = null;
+    m.lvl.gain.cancelScheduledValues(t); m.lvl.gain.setValueAtTime(m.lvl.gain.value, t); m.lvl.gain.linearRampToValueAtTime(0, t + 0.5);
+    for(const s of [m.src, m.lfo, m.lfo2]){ try{ s.stop(t + 0.6); }catch(e){} }
+    setTimeout(() => { try{ m.lvl.disconnect(); }catch(e){} }, 900);
+  }
+}
+const mechWanted = () => playing && store.mech;
+
+function tine(time, midi, vel, b, isBass){
+  const buf = SAMPLES.get(midi); if(!buf) return;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf;
+  const tilt = 1 - 0.18 * clamp((midi - 79) / 12, 0, 1);
+  g.gain.value = (isBass ? 0.17 : 0.25 * tilt) * vel * (0.92 + Math.random() * 0.16);
+  src.connect(g); g.connect(b);
+  /* the same tooth struck again stops its own ringing first, as on a real comb */
+  const prev = b.voices.get(midi);
+  if(prev && prev.t < time){
+    prev.g.gain.setTargetAtTime(0, time, 0.012);
+    try{ prev.src.stop(time + 0.12); }catch(e){}
+  }
+  b.voices.set(midi, {src, g, t:time});
+  b.srcs.push(src);
+  src.start(time);
+  /* visuals hook: tell the picture when this tooth is actually heard */
+  if(visOn && VQ.length < 512) VQ.push({t:time, m:midi, v:vel, bass:!!isBass});
+}
+
+/* player state */
+let cur = -1, playing = false, timer = 0, raf = 0, bus = null, startAt = 0, idx = 0, playToken = 0;
+/* fade = true: quick 0.4 s fade (user stop); false: let the last notes ring out */
+function stopSound(fade){
+  clearInterval(timer); cancelAnimationFrame(raf); timer = 0;
+  VQ.length = 0;
+  if(bus && ctx){
+    const b = bus, t = ctx.currentTime;
+    if(fade){
+      b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + 0.4);
+      setTimeout(() => { for(const s of b.srcs){ try{ s.stop(); }catch(e){} } try{ b.disconnect(); }catch(e){} }, 500);
+    } else {
+      setTimeout(() => { try{ b.disconnect(); }catch(e){} }, 5000);
+    }
+  }
+  bus = null;
+}
+async function play(i, ringOut){
+  stopSound(!ringOut);
+  try{ ensureAudio(); }catch(e){ msg.textContent = NOAUDIO; return; }
+  const token = ++playToken;
+  cur = (i + SONGS.length) % SONGS.length; playing = true; idx = 0;
+  render(); mechSet(mechWanted());
+  const song = BUILT[cur];
+  try{ if(!(await prepare(song, token))) return; }
+  catch(e){ msg.textContent = NOAUDIO; playing = false; mechSet(false); render(); return; }
+  if(msg.textContent === PREP) msg.textContent = MSG0;
+  bus = ctx.createGain(); bus.connect(master); bus.voices = new Map(); bus.srcs = [];
+  startAt = ctx.currentTime + 0.12;
+  const b = bus;
+  timer = setInterval(() => {
+    const now = ctx.currentTime;
+    while(idx < song.events.length && startAt + song.events[idx].t < now + 0.2){
+      const ev = song.events[idx++];
+      const t = Math.max(now + 0.005, startAt + ev.t + (Math.random()*0.012 - 0.006));
+      tine(t, ev.m, ev.v, b, ev.bass);
+    }
+    if(now > startAt + song.duration + 1.0) finished();
+  }, 25);
+  progress(); render();
+}
+function stop(ringOut){
+  playToken++; stopSound(!ringOut); playing = false; mechSet(false);
+  if(msg.textContent === PREP) msg.textContent = MSG0;
+  barFill.style.width = "0%"; bar.setAttribute("aria-valuenow", "0"); render();
+}
+function finished(){
+  if(store.all){
+    if(cur < SONGS.length - 1) play(cur + 1, true);
+    else if(store.loop) play(0, true);
+    else stop(true);
+  } else if(store.loop) play(cur, true);
+  else stop(true);
+}
+function progress(){
+  if(!playing || !ctx) return;
+  const p = Math.min(1, Math.max(0, (ctx.currentTime - startAt) / BUILT[cur].duration));
+  barFill.style.width = (p*100).toFixed(1) + "%";
+  bar.setAttribute("aria-valuenow", String(Math.round(p*100)));
+  raf = requestAnimationFrame(progress);
+}
+function render(){
+  stage.classList.toggle("is-playing", playing);
+  playIcon.setAttribute("d", playing ? STOP_D : PLAY_D);
+  playBtn.setAttribute("aria-label", playing ? "とめる" : "再生する");
+  if(cur < 0){ nowTitle.textContent = "曲をえらんで、ボタンをおしてください"; nowBy.textContent = " "; }
+  else{
+    const s = SONGS[cur];
+    nowTitle.textContent = (playing ? "いま鳴っている曲：" : "えらんだ曲：") + s.ja;
+    nowBy.textContent = s.en + "　／　" + s.by;
+  }
+  list.querySelectorAll(".song").forEach((b, i) => b.setAttribute("aria-pressed", String(i === cur && playing)));
+}
+
+/* song list */
+SONGS.forEach((s, i) => {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.className = "song"; b.setAttribute("aria-pressed", "false");
+  const dot = document.createElement("span"); dot.className = "dot";
+  const txt = document.createElement("span"), t = document.createElement("b"), sm = document.createElement("small");
+  t.textContent = s.ja; sm.textContent = s.en + "・" + s.by + "・" + s.mood;
+  txt.append(t, sm);
+  const len = document.createElement("span"); len.className = "len";
+  len.textContent = "約" + Math.round(BUILT[i].duration / 5) * 5 + "秒";
+  b.append(dot, txt, len);
+  b.addEventListener("click", () => play(i));
+  li.appendChild(b); list.appendChild(li);
+});
+
+function toggle(){ if(playing) stop(false); else play(cur < 0 ? 0 : cur); }
+playBtn.addEventListener("click", toggle);
+$("prev").addEventListener("click", () => play(cur < 0 ? SONGS.length - 1 : cur - 1));
+$("next").addEventListener("click", () => play(cur < 0 ? 0 : cur + 1));
+volEl.addEventListener("input", () => { store.vol = Number(volEl.value); applyVolume(); save(); });
+loopEl.addEventListener("change", () => { store.loop = loopEl.checked; save(); });
+allEl.addEventListener("change", () => { store.all = allEl.checked; save(); });
+mechEl.addEventListener("change", () => { store.mech = mechEl.checked; save(); mechSet(mechWanted()); });
+document.addEventListener("keydown", e => {
+  if(e.code !== "Space" && e.key !== " ") return;
+  if(e.target.closest && e.target.closest("button,input,select,textarea,a,label")) return;
+  e.preventDefault(); toggle();
+});
+render();
+
+/* ====================================================================
+   visuals: the painting comes alive. ONE requestAnimationFrame loop.
+   SCENE: every position is in the painting's own pixels (1024 x 1536),
+   measured on assets/bg_room.png (key mount measured on concept.png).
+   ==================================================================== */
+const SCENE = {
+  W:1024, H:1536,
+  /* arched window: two arches (cx, cy, r, left x, right x), straight sides down to `bottom`;
+     glass panes = cols x rows (the wooden bars between them stay clear of snow) */
+  window:{
+    box:{x:303, y:158, w:456, h:496},
+    arches:[[409,268,101,308,510],[651,268,101,550,752]],
+    bottom:652,
+    cols:[[308,402],[412,508],[551,647],[657,751]],
+    rows:[[160,258],[270,435],[447,587],[600,652]],
+    /* lit windows of the village houses (faint breathing glow) */
+    houses:[[418,562],[388,562],[444,553],[622,515],[680,558],[641,514],[640,558],[558,557],[498,558],[683,520],[436,534],[694,519],[438,519],[593,551],[619,548],[617,486],[684,489]]
+  },
+  /* painted flames: [x, y, radius] (fire: [x, y, rx, ry]) */
+  flames:{
+    fire:[66,785,92,132],          /* fireplace, lower left */
+    room:[110,790,560],            /* large soft fire light over the left of the room */
+    candles:[[157,306,20],[198,334,20]], /* two candles on the mantel */
+    lantern:[27,405,34],           /* lantern on the mantel */
+    jar:[80,1068,66]               /* glass candle holder on the table */
+  },
+  /* the painted flames themselves, measured on bg_room.png: [x of the flame's foot, y of its foot, height, widest width].
+     order: mantel candle L, mantel candle R, lantern, jar (seen through the jar's rim).
+     5th value 1 = seen through glass: no clean plate, only a soft brightening overlay (screen). */
+  candleFlames:[[158,320,30,9],[198,348.5,30,8],[26,409.5,14,5.5],[84,1007,12,5.5,1]],
+  flameBoxes:{mantel:{x:0, y:268, w:226, h:152}, jar:{x:62, y:978, w:44, h:40}},
+  /* round ornament balls on the tree: [cx, cy, r] (r < 10: small berries, highlight only) */
+  ornaments:[[998,384,16],[825,467,11],[852,536,22],[888,589,16],[818,647,12],[860,729,23],[1018,518,20],[1007,864,21],[879,953,19],
+             [853,820,6],[868,817,6],[878,828,6],[867,835,6],[832,789,6]],
+  /* tree lights: [x, y, size 1-3], found as bright warm blobs in the tree */
+  tree:{box:{x:760, y:225, w:264, h:785}, pts:[
+    [949,245,2],[979,260,2],[945,266,2],[919,270,2],[859,274,2],[975,294,2],[1001,294,2],[894,302,2],[982,310,2],[1000,364,2],
+    [889,382,2],[958,398,2],[880,412,3],[864,423,3],[990,437,2],[864,451,3],[829,463,2],[1010,468,2],[814,470,2],[903,478,2],
+    [946,479,2],[776,484,2],[932,488,2],[796,490,2],[841,491,2],[917,499,2],[900,505,3],[946,506,3],[853,508,3],[1006,518,3],
+    [923,520,2],[990,522,2],[809,538,2],[838,550,2],[973,555,3],[884,566,3],[960,583,3],[978,583,3],[902,594,2],[996,596,2],
+    [959,599,2],[874,601,2],[918,602,2],[784,609,2],[997,612,2],[899,617,3],[976,622,3],[833,636,2],[818,643,2],[884,661,2],
+    [857,696,3],[900,720,2],[874,740,2],[897,747,2],[968,774,2],[830,789,2],[980,792,2],[898,804,2],[877,807,2],[1014,814,2],
+    [878,828,3],[856,833,3],[851,876,3],[849,893,2],[914,902,2],[989,939,2],[833,940,3],[940,943,3],[988,991,2]]},
+  /* brass drum: body x..x+w, top edge slopes topL -> topR, radius R; rows below `bottom` are hidden by the comb */
+  cylinder:{x:371, y:944, w:297, topL:946, topR:951, R:31, bottom:996, texBottom:984 /* below: comb-tip shadows */, fadeRows:6, edgeCols:4, speed:0.42 /* rad/s */},
+  /* steel comb: tooth x at y=1022 (left = low notes), each tooth runs from base to tip */
+  comb:{xs:[366,378,388,400,412,422,432,443,454,464,474,484,494,504,514,522,532,542,552,560,570,579,589,598,607,616,626,635,644,654],
+        tipDx:8, tipY0:1004, tipY1:1009, baseDx:-4, baseY:1035},
+  /* brass edges for slow glints: [[x1,y1],[x2,y2]] */
+  glints:[[[292,655],[812,655]],[[285,664],[264,925]],[[817,664],[809,925]],[[180,1064],[780,1063]],[[176,1218],[796,1218]],[[348,952],[348,1000]],[[686,952],[686,1000]]],
+  keyhole:[474,1104],
+  aura:[490,1000,430,330],          /* soft glow around the box: x, y, rx, ry */
+  fx:{x:150, y:560, w:720, h:700},  /* canvas for comb shimmer, motes and glints */
+  /* winding key (assets/key.png: shaft pointing left, shaft axis at the image's vertical centre).
+     x,y = mount point on the box side (shaft's left end, on the axis); width in painting px;
+     originX/originY = where that point is inside key.png, in % */
+  key:{x:803, y:1055, width:106, originX:0, originY:50, turnSeconds:4}
+};
+
+const layersEl = $("layers"), art = $("art"), keyImg = $("keyImg");
+const RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false, addEventListener(){}};
+const pct = (v, total) => (v / total * 100).toFixed(4) + "%";
+function place(el, x, y, w, h){
+  el.style.left = pct(x, SCENE.W); el.style.top = pct(y, SCENE.H);
+  el.style.width = pct(w, SCENE.W); if(h != null) el.style.height = pct(h, SCENE.H);
+}
+function makeNoise(seed){
+  const r = lcg(seed), g = new Float32Array(256);
+  for(let i = 0; i < 256; i++) g[i] = r();
+  return x => { const i = Math.floor(x), f = x - i, u = f*f*(3 - 2*f), a = g[i & 255]; return a + (g[(i + 1) & 255] - a) * u; };
+}
+/* layered value noise, 0..1, never a plain sine */
+const fbm = (n, t) => n(t)*0.5 + n(t*2.31 + 11.7)*0.3 + n(t*5.13 + 47.1)*0.2;
+function sprite(size, stops){
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  for(const [o, col] of stops) gr.addColorStop(o, col);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size); return c;
+}
+const SPR_WARM = sprite(64, [[0,"rgba(255,236,190,1)"],[0.25,"rgba(255,200,120,.55)"],[1,"rgba(255,160,60,0)"]]);
+const SPR_MOTE = sprite(32, [[0,"rgba(255,248,220,1)"],[0.3,"rgba(255,214,130,.7)"],[1,"rgba(255,180,80,0)"]]);
+const SPR_SNOW = sprite(16, [[0,"rgba(255,255,255,1)"],[0.5,"rgba(240,246,255,.7)"],[1,"rgba(230,240,255,0)"]]);
+const SPR_GLINT = sprite(32, [[0,"rgba(255,252,235,1)"],[0.35,"rgba(255,226,160,.5)"],[1,"rgba(255,200,120,0)"]]);
+
+/* a canvas covering one region of the painting, drawn in painting coordinates */
+function region(id, box){
+  const el = $(id); place(el, box.x, box.y, box.w, box.h);
+  return {el, box, g:el.getContext("2d"), sc:1, resize(K, dpr){
+    this.sc = K * dpr;
+    el.width = Math.max(1, Math.round(box.w * this.sc)); el.height = Math.max(1, Math.round(box.h * this.sc));
+    this.g.setTransform(this.sc, 0, 0, this.sc, -box.x * this.sc, -box.y * this.sc);
+  }, clear(){ this.g.save(); this.g.setTransform(1,0,0,1,0,0); this.g.clearRect(0, 0, el.width, el.height); this.g.restore(); }};
+}
+const L_SNOW = region("cvSnow", SCENE.window.box);
+const L_TREE = region("cvTree", SCENE.tree.box);
+const L_FX = region("cvFx", SCENE.fx);
+let K = 0.5, small = false;
+
+/* ---------- warm glows (DOM, cheap) ---------- */
+const glowsEl = $("glows");
+glowsEl.style.left = "0"; glowsEl.style.top = "0"; glowsEl.style.width = "100%"; glowsEl.style.height = "100%";
+function mkGlow(cls, x, y, rx, ry){
+  const d = document.createElement("div"); d.className = "glow " + cls;
+  place(d, x - rx, y - ry, rx*2, ry*2); d.style.position = "absolute"; glowsEl.appendChild(d); return d;
+}
+const F = SCENE.flames, fireNoise = makeNoise(11);
+const GLOWS = [
+  {el:mkGlow("room", F.room[0], F.room[1], F.room[2], F.room[2]), n:fireNoise, sp:0.9, base:0.7, amp:0.45, sc:0},
+  {el:mkGlow("fire", F.fire[0], F.fire[1], F.fire[2], F.fire[3]), n:fireNoise, sp:2.4, base:0.55, amp:0.55, sc:0.05},
+  ...F.candles.map((c, i) => ({el:mkGlow("candle", c[0], c[1], c[2]*2, c[2]*2.4), n:makeNoise(21 + i), sp:2.8 + i*0.4, base:0.55, amp:0.5, sc:0.06})),
+  {el:mkGlow("lantern", F.lantern[0], F.lantern[1], F.lantern[2], F.lantern[2]), n:makeNoise(31), sp:1.6, base:0.55, amp:0.35, sc:0.03},
+  {el:mkGlow("jar", F.jar[0], F.jar[1], F.jar[2], F.jar[2]), n:makeNoise(41), sp:2.0, base:0.55, amp:0.4, sc:0.04}
+];
+const A = SCENE.aura, auraEl = mkGlow("aura", A[0], A[1], A[2], A[3]);
+
+/* ---------- window snow + house lights ---------- */
+const W = SCENE.window, winOuter = new Path2D(), winPanes = new Path2D();
+for(const [cx, cy, r, x0, x1] of W.arches){
+  winOuter.moveTo(x0, W.bottom); winOuter.lineTo(x0, cy); winOuter.arc(cx, cy, r, Math.PI, 0); winOuter.lineTo(x1, W.bottom); winOuter.closePath();
+}
+for(const [x0, x1] of W.cols) for(const [y0, y1] of W.rows) winPanes.rect(x0, y0, x1 - x0, y1 - y0);
+const FLAKE_LAYERS = [
+  {n:80, r:[0.5,0.9], v:[9,15], a:0.45, sway:3},
+  {n:46, r:[1.0,1.6], v:[17,27], a:0.65, sway:6},
+  {n:20, r:[1.8,2.6], v:[30,44], a:0.85, sway:9}
+];
+const flakes = [], snowRnd = lcg(777);
+FLAKE_LAYERS.forEach((L, li) => { for(let i = 0; i < L.n; i++) flakes.push({
+  li, x:W.box.x + snowRnd()*W.box.w, y:W.box.y + snowRnd()*W.box.h,
+  r:L.r[0] + snowRnd()*(L.r[1] - L.r[0]), v:L.v[0] + snowRnd()*(L.v[1] - L.v[0]),
+  ph:snowRnd()*6.28, f:0.3 + snowRnd()*0.5 }); });
+const houseN = makeNoise(55);
+function drawSnow(t, dt){
+  const g = L_SNOW.g, b = W.box;
+  L_SNOW.clear(); g.save(); g.clip(winOuter); g.clip(winPanes);
+  g.globalCompositeOperation = "lighter";
+  W.houses.forEach(([x, y], i) => {
+    g.globalAlpha = 0.10 + 0.22 * fbm(houseN, t*0.25 + i*7.3);
+    g.drawImage(SPR_WARM, x - 9, y - 9, 18, 18);
+  });
+  g.globalCompositeOperation = "source-over";
+  for(let li = 0; li < FLAKE_LAYERS.length; li++){
+    const L = FLAKE_LAYERS[li];
+    g.globalAlpha = L.a;
+    for(const f of flakes){
+      if(f.li !== li) continue;
+      f.y += f.v * dt; f.x += Math.sin(t*f.f + f.ph) * L.sway * dt * 0.6 + 2.5 * dt;
+      if(f.y > W.bottom + 3){ f.y = b.y - 4; f.x = b.x + snowRnd()*b.w; }
+      if(f.x > b.x + b.w + 4) f.x = b.x - 4;
+      const s = f.r * 2.6;
+      g.drawImage(SPR_SNOW, f.x - s/2, f.y - s/2, s, s);
+    }
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+
+/* ---------- tree lights ---------- */
+const treeLights = SCENE.tree.pts.map(([x, y, s], i) => ({x, y, s, ph:i*3.17, sp:0.12 + ((i*37) % 23)/100}));
+const treeN = makeNoise(99);
+function drawTree(t){
+  const g = L_TREE.g; L_TREE.clear(); g.globalCompositeOperation = "lighter";
+  for(const p of treeLights){
+    const k = fbm(treeN, t*p.sp + p.ph);           /* slow, soft: no hard blinking */
+    g.globalAlpha = 0.12 + 0.42 * k*k;
+    const d = 10 + p.s*5 + k*4;
+    g.drawImage(SPR_WARM, p.x - d/2, p.y - d/2, d, d);
+  }
+  drawOrnaments(g, t, false);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+
+/* ---------- ornament balls: a breathing highlight where the room light hits, and now and then a glint ---------- */
+const SPR_FHALO = sprite(64, [[0,"rgba(255,176,80,.95)"],[0.35,"rgba(255,140,50,.4)"],[1,"rgba(255,100,30,0)"]]);
+const SPR_SPEC = sprite(32, [[0,"rgba(255,251,240,1)"],[0.35,"rgba(255,238,205,.45)"],[1,"rgba(255,220,170,0)"]]);
+const SPR_STAR = (() => {
+  const c = document.createElement("canvas"), S = 64, m = S/2; c.width = c.height = S;
+  const g = c.getContext("2d");
+  const ray = horiz => {
+    const gr = horiz ? g.createLinearGradient(0, 0, S, 0) : g.createLinearGradient(0, 0, 0, S);
+    gr.addColorStop(0, "rgba(255,240,210,0)"); gr.addColorStop(0.38, "rgba(255,244,220,.35)");
+    gr.addColorStop(0.5, "rgba(255,255,248,1)"); gr.addColorStop(0.62, "rgba(255,244,220,.35)"); gr.addColorStop(1, "rgba(255,240,210,0)");
+    g.fillStyle = gr;
+    if(horiz){ g.globalAlpha = 0.25; g.fillRect(0, m - 2, S, 4); g.globalAlpha = 1; g.fillRect(0, m - 0.6, S, 1.2); }
+    else { g.globalAlpha = 0.25; g.fillRect(m - 2, 0, 4, S); g.globalAlpha = 1; g.fillRect(m - 0.6, 0, 1.2, S); }
+  };
+  g.globalCompositeOperation = "lighter"; ray(true); ray(false);
+  const gr = g.createRadialGradient(m, m, 0, m, m, 11);
+  gr.addColorStop(0, "rgba(255,255,250,1)"); gr.addColorStop(0.4, "rgba(255,240,205,.45)"); gr.addColorStop(1, "rgba(255,220,170,0)");
+  g.fillStyle = gr; g.fillRect(m - 11, m - 11, 22, 22);
+  return c;
+})();
+const ORN = SCENE.ornaments.map(([x, y, r], i) => ({x, y, r, hx:x - 0.36*r, hy:y - 0.42*r, ph:i*2.71, sp:0.06 + (i % 5)*0.018}));
+const ORN_BIG = ORN.filter(o => o.r >= 10), ornN = makeNoise(515), ornFx = [], ornRnd = lcg(4242);
+let nextOrn = 3, lastOrn = null, lastOrnT = -9;
+function ornGlint(t, kind){
+  let o; do { o = ORN_BIG[Math.floor(ornRnd() * ORN_BIG.length)]; } while(o === lastOrn && ORN_BIG.length > 1);
+  lastOrn = o; lastOrnT = t;
+  ornFx.push(kind === "arc" ? {o, kind, t0:t, dur:1.7 + ornRnd()*0.6, dir:ornRnd() < 0.5 ? 1 : -1}
+                            : {o, kind:"star", t0:t, dur:0.8 + ornRnd()*0.4, rot:(ornRnd() - 0.5)*0.35});
+}
+function drawOrnaments(g, t, still){
+  g.globalCompositeOperation = "lighter";
+  for(const o of ORN){                             /* soft specular spot, slowly breathing */
+    const k = still ? 0.5 : fbm(ornN, t*o.sp + o.ph);
+    g.globalAlpha = (o.r >= 10 ? 0.16 : 0.12) + (still ? 0.08 : 0.2*k);
+    const a = o.r*(0.62 + 0.1*k), b = o.r*0.44;
+    g.save(); g.translate(o.hx, o.hy); g.rotate(-0.75); g.drawImage(SPR_SPEC, -a/2, -b/2, a, b); g.restore();
+  }
+  if(still){ g.globalAlpha = 1; return; }
+  if(t > nextOrn){
+    ornGlint(t, ornRnd() < 0.28 ? "arc" : "star");
+    nextOrn = t + (playing ? 1.1 + ornRnd()*1.8 : 3.2 + ornRnd()*4.5);
+  }
+  for(let i = ornFx.length - 1; i >= 0; i--){
+    const e = ornFx[i], p = (t - e.t0) / e.dur, o = e.o;
+    if(p >= 1 || p < 0){ ornFx.splice(i, 1); continue; }
+    const w = Math.sin(Math.PI * p);
+    if(e.kind === "star"){
+      const bloom = p*p*(3 - 2*p), d = o.r * (0.9 + 0.9*bloom);
+      g.globalAlpha = 0.75 * Math.pow(w, 1.5);
+      g.save(); g.translate(o.hx, o.hy); g.rotate(e.rot + 0.12*p);
+      g.drawImage(SPR_STAR, -d/2, -d/2, d, d); g.restore();
+      g.globalAlpha = 0.5 * w; const c = o.r*0.55; g.drawImage(SPR_SPEC, o.hx - c/2, o.hy - c/2, c, c);
+    } else {
+      /* a faint reflection arc sliding over the upper part of the ball */
+      const q = p*p*(3 - 2*p), mid = e.dir > 0 ? -2.75 + 2.1*q : -0.65 - 2.1*q, half = 0.32, rr = o.r*0.74;
+      /* built from soft dots, brightest in the middle, so it reads as light on glass, not a drawn line */
+      const N = 13, d = Math.max(2.4, o.r*0.3);
+      for(let n = 0; n < N; n++){
+        const u = n / (N - 1) * 2 - 1, a = mid + u*half;
+        g.globalAlpha = 0.42 * w * (1 - u*u);
+        g.drawImage(SPR_SPEC, o.x + Math.cos(a)*rr - d/2, o.y + Math.sin(a)*rr - d/2, d, d);
+      }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------- candle flames: a "clean plate" hides the painted flame, a living one is drawn in its place ---------- */
+const FB = SCENE.flameBoxes, L_CAND = region("cvCand", FB.mantel), L_JAR = region("cvJar", FB.jar);
+const FLAMES = SCENE.candleFlames.map(([x, y, h, w, soft], i) => ({x, y, h, w, soft:!!soft,
+  nS:makeNoise(301 + i*7), nH:makeNoise(302 + i*7), nF:makeNoise(303 + i*7), plate:null, px:0, py:0,
+  L:y > FB.mantel.y + FB.mantel.h ? L_JAR : L_CAND}));
+FLAMES.forEach((f, i) => { f.G = GLOWS[2 + i]; });   /* candles, lantern, jar: each flame breathes with its glow */
+let flamePlates = false;
+for(const L of [L_CAND, L_JAR]) L.el.classList.add("scr");   /* until the plates exist: brighten only */
+function initFlamePlates(){
+  try{
+    const sx = art.naturalWidth / SCENE.W || 1, sy = art.naturalHeight / SCENE.H || 1;
+    for(const f of FLAMES){
+      if(f.soft) continue;
+      const rx = f.w*0.5 + 4, ry = f.h*0.5 + 3, cx = f.x, cy = f.y - f.h*0.5;
+      const x0 = Math.floor(cx - rx*1.3) - 2, x1 = Math.ceil(cx + rx*1.3) + 2, y0 = Math.floor(cy - ry*1.3), y1 = Math.ceil(cy + ry*1.3);
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, c = document.createElement("canvas"); c.width = w; c.height = h;
+      const g = c.getContext("2d", {willReadFrequently:true});
+      g.drawImage(art, x0*sx, y0*sy, w*sx, h*sy, 0, 0, w, h);
+      const img = g.getImageData(0, 0, w, h), d = img.data;     /* throws if the image is "tainted" (file://) */
+      for(let y = 0; y < h; y++){
+        /* each row: the flame is replaced by a blend of the glow just left and right of it */
+        const L = [0,1,2].map(ch => (d[(y*w)*4 + ch] + d[(y*w + 1)*4 + ch]) / 2);
+        const R = [0,1,2].map(ch => (d[(y*w + w - 1)*4 + ch] + d[(y*w + w - 2)*4 + ch]) / 2);
+        for(let x = 0; x < w; x++){
+          const o = (y*w + x)*4, fx = (x + 0.5) / w;
+          const dd = Math.hypot((x0 + x + 0.5 - cx) / rx, (y0 + y + 0.5 - cy) / ry), a = clamp((1.3 - dd) / 0.6, 0, 1);
+          for(let ch = 0; ch < 3; ch++) d[o + ch] = L[ch]*(1 - fx) + R[ch]*fx;
+          d[o + 3] = Math.round(a * 255);
+        }
+      }
+      g.putImageData(img, 0, 0);
+      Object.assign(f, {plate:c, px:x0, py:y0});
+    }
+    flamePlates = true;
+    L_CAND.el.classList.remove("scr");   /* the jar stays a soft screen overlay */
+  }catch(e){ flamePlates = false; }
+}
+/* teardrop outline; foot at (0,0), tip at (off(1), -h); off(u) bends the flame more towards the tip */
+function flamePath(g, h, w, off){
+  g.beginPath();
+  g.moveTo(off(1), -h);
+  g.bezierCurveTo(off(0.82) + w*0.07, -0.82*h, off(0.58) + w*0.5, -0.6*h, off(0.33) + w*0.5, -0.33*h);
+  g.bezierCurveTo(off(0.12) + w*0.5, -0.08*h, w*0.24, 0.03*h, 0, 0.03*h);
+  g.bezierCurveTo(-w*0.24, 0.03*h, off(0.12) - w*0.5, -0.08*h, off(0.33) - w*0.5, -0.33*h);
+  g.bezierCurveTo(off(0.58) - w*0.5, -0.6*h, off(0.82) - w*0.07, -0.82*h, off(1), -h);
+  g.closePath();
+}
+function drawFlame(f, t, still){
+  const g = f.L.g;
+  const k = still ? 0.5 : fbm(f.G.n, t * f.G.sp);                 /* same breath as its warm glow */
+  const sway = still ? 0 : (fbm(f.nS, t*0.45) - 0.5) * 2;
+  const gate = still ? 0 : clamp((f.nF(t*0.33) - 0.66) / 0.3, 0, 1);  /* now and then a small flutter */
+  const flut = gate * (f.nF(t*9.5 + 80) - 0.5) * 2;
+  const s = still ? 1 : 1 + 0.05*(k - 0.5)*2 + 0.065*(fbm(f.nH, t*0.85) - 0.5)*2;
+  const h = f.h * s, w = f.w * (1 - 0.45*(s - 1));
+  const bend = sway * f.h * 0.1 + flut * f.h * 0.04;
+  const off = u => bend * Math.pow(u, 1.8);
+  g.save(); g.translate(f.x, f.y);
+  /* halo: saturated orange, brightness follows the flame */
+  g.globalCompositeOperation = "lighter";
+  g.globalAlpha = 0.3 + 0.3*k;
+  const hw = w*4.2, hh = h*1.9;
+  g.drawImage(SPR_FHALO, off(0.4) - hw/2, -0.42*h - hh/2, hw, hh);
+  /* body: drawn far off-canvas and brought back as its own blurred shadow, so every edge is soft
+     (shadow blur and offset are in device pixels, not affected by the transform) */
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  const sc = f.L.sc, FAR = 4000;
+  g.translate(FAR, 0); flamePath(g, h, w, off); g.translate(-FAR, 0);
+  const gb = g.createLinearGradient(FAR, 0.03*h, FAR + off(1), -h);
+  gb.addColorStop(0, "rgba(0,0,0,.7)"); gb.addColorStop(0.12, "rgba(0,0,0,1)"); gb.addColorStop(0.8, "rgba(0,0,0,.95)"); gb.addColorStop(1, "rgba(0,0,0,.5)");
+  g.fillStyle = gb; g.shadowOffsetX = -FAR * sc; g.shadowOffsetY = 0;
+  if(f.soft) g.globalAlpha = 0.55;
+  g.shadowColor = "rgba(255,140,44,1)"; g.shadowBlur = w * 1.3 * sc; g.fill(); g.fill();      /* orange rim glow */
+  g.shadowColor = "rgba(255,226,170,1)"; g.shadowBlur = w * (f.soft ? 0.45 : 0.16) * sc; g.fill();      /* warm body */
+  g.globalAlpha = 1;
+  g.shadowColor = "rgba(0,0,0,0)"; g.shadowBlur = 0; g.shadowOffsetX = 0;
+  /* wick: a hair of dark at the foot, mostly swallowed by the core */
+  if(!f.soft){
+  g.strokeStyle = "rgba(80,40,16,.35)"; g.lineWidth = Math.max(0.5, w*0.07); g.lineCap = "round";
+  g.beginPath(); g.moveTo(0, 2); g.lineTo(off(0.08), -Math.min(3, h*0.12)); g.stroke();
+  }
+  /* white-hot core, low in the flame */
+  g.globalCompositeOperation = "lighter";
+  g.save(); g.translate(0, -0.05*h);
+  const ch = h*0.72, cw = w*0.56, cy = -0.34*ch;
+  flamePath(g, ch, cw, u => off(u*0.75));
+  const gc = g.createRadialGradient(off(0.3), cy, 0, off(0.3), cy, ch*0.62);
+  gc.addColorStop(0, "rgba(255,255,246,.95)"); gc.addColorStop(0.5, "rgba(255,250,225,.55)"); gc.addColorStop(1, "rgba(255,240,200,0)");
+  g.fillStyle = gc; g.globalAlpha = (0.85 + 0.15*k) * (f.soft ? 0.6 : 1); g.fill(); g.restore();
+  g.restore();
+}
+function drawFlames(t, still){
+  for(const L of [L_CAND, L_JAR]) L.clear();
+  for(const f of FLAMES){
+    if(flamePlates && f.plate){ f.L.g.globalAlpha = 1; f.L.g.globalCompositeOperation = "source-over"; f.L.g.drawImage(f.plate, f.px, f.py); }
+    drawFlame(f, t, still);
+  }
+  for(const L of [L_CAND, L_JAR]){ L.g.globalAlpha = 1; L.g.globalCompositeOperation = "source-over"; }
+}
+
+/* ---------- rotating cylinder (pixel remap of the painted drum) ---------- */
+const CY = SCENE.cylinder, CYL = {ok:false, theta:0, vis:0}, PHI_A = -1.0;
+function initCylinder(){
+  try{
+    const w = CY.w, h = CY.bottom - CY.y + 1, cv = $("cvCyl");
+    place(cv, CY.x, CY.y, w, h); cv.width = w; cv.height = h;
+    const sx = art.naturalWidth / SCENE.W || 1, sy = art.naturalHeight / SCENE.H || 1;
+    const oc = document.createElement("canvas"); oc.width = w; oc.height = h;
+    const og = oc.getContext("2d", {willReadFrequently:true});
+    og.drawImage(art, CY.x*sx, CY.y*sy, w*sx, h*sy, 0, 0, w, h);
+    const O = og.getImageData(0, 0, w, h).data;          /* throws if the image is "tainted" (file://) */
+    /* S = smooth shading (stays put), D = O - S = detail (pins, scratches) that travels with the drum */
+    const S = new Float32Array(w*h*3), tmp = new Float32Array(w*h*3), D = new Float32Array(w*h*3);
+    for(let i = 0, j = 0; i < O.length; i += 4, j += 3){ S[j] = O[i]; S[j+1] = O[i+1]; S[j+2] = O[i+2]; }
+    const blur = (src, dst, horiz, rad) => {
+      for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) for(let c = 0; c < 3; c++){
+        let s = 0, n = 0;
+        for(let k = -rad; k <= rad; k++){
+          const xx = horiz ? clamp(x + k, 0, w - 1) : x, yy = horiz ? y : clamp(y + k, 0, h - 1);
+          s += src[(yy*w + xx)*3 + c]; n++;
+        }
+        dst[(y*w + x)*3 + c] = s / n;
+      }
+    };
+    /* mask: only pixels on the drum itself (below its top edge) feed the shading */
+    const M = new Float32Array(w*h*3), Mt = new Float32Array(w*h*3);
+    for(let x = 0; x < w; x++){
+      const top = CY.topL + (CY.topR - CY.topL) * x / (w - 1);
+      for(let y = 0; y < h; y++){ const on = CY.y + y + 0.5 >= top + 1 ? 1 : 0; for(let c = 0; c < 3; c++){ M[(y*w + x)*3 + c] = on; S[(y*w + x)*3 + c] *= on; } }
+    }
+    /* shading of a cylinder depends mostly on the row: wide horizontal blur, none vertically */
+    for(let pass = 0; pass < 2; pass++){ blur(S, tmp, true, 24); S.set(tmp); blur(M, Mt, true, 24); M.set(Mt); }
+    for(let j = 0; j < S.length; j++) S[j] = M[j] > 0.05 ? S[j] / M[j] : O[(j/3|0)*4 + j%3];
+    for(let p = 0; p < w*h; p++) for(let c = 0; c < 3; c++){
+      D[p*3 + c] = O[p*4 + c] - S[p*3 + c];
+    }
+    /* angle-space detail texture per column, ping-pong so it repeats seamlessly */
+    const N = 128, P = 2*(N - 1), T = new Float32Array(w*N*3);
+    const U0 = new Float32Array(w*h), WT = new Float32Array(w*h), SPAN = new Float32Array(w);
+    for(let x = 0; x < w; x++){
+      const top = CY.topL + (CY.topR - CY.topL) * x / (w - 1), cy = top + CY.R;
+      /* texture band = the front-facing part of the drum only (phiA..phi1): rows near the
+         top edge are too foreshortened to be stretched over the front without smearing */
+      const phi1 = Math.asin(clamp((CY.texBottom + 0.5 - cy) / CY.R, -1, 1)), span = phi1 - PHI_A;
+      SPAN[x] = span;
+      for(let j = 0; j < N; j++){
+        const phi = PHI_A + span * j / (N - 1);
+        const ly = clamp(cy + CY.R*Math.sin(phi) - CY.y - 0.5, 0, h - 1), y0 = Math.floor(ly), y1 = Math.min(h - 1, y0 + 1), fy = ly - y0;
+        for(let c = 0; c < 3; c++) T[(x*N + j)*3 + c] = D[(y0*w + x)*3 + c]*(1 - fy) + D[(y1*w + x)*3 + c]*fy;
+      }
+      for(let ly = 0; ly < h; ly++){
+        const Y = CY.y + ly + 0.5, k = ly*w + x;
+        if(Y < top){ WT[k] = 0; continue; }
+        const phi = Math.asin(clamp((Y - cy) / CY.R, -1, 1));
+        U0[k] = (phi - PHI_A) / span * (N - 1);
+        const wb = clamp((CY.bottom - Y) / CY.fadeRows, 0, 1), wt = clamp((Y - top) / 1.5, 0, 1);
+        const we = clamp(Math.min(x, w - 1 - x) / CY.edgeCols, 0, 1);
+        WT[k] = wb * wt * we;
+      }
+    }
+    const img = cv.getContext("2d").createImageData(w, h), out = img.data;
+    for(let p = 0; p < w*h; p++){ out[p*4] = O[p*4]; out[p*4+1] = O[p*4+1]; out[p*4+2] = O[p*4+2]; out[p*4+3] = 255; }
+    Object.assign(CYL, {ok:true, w, h, N, P, T, S, O, U0, WT, SPAN, img, out, g:cv.getContext("2d"), cv});
+  }catch(e){ CYL.ok = false; }
+}
+function drawCylinder(){
+  const {w, h, N, P, T, S, O, U0, WT, SPAN, out} = CYL;
+  for(let x = 0; x < w; x++){
+    const shift = CYL.theta / SPAN[x] * (N - 1), base = x*N*3;
+    for(let ly = 0; ly < h; ly++){
+      const k = ly*w + x, wt = WT[k], o4 = k*4;
+      if(wt <= 0){ continue; }
+      let p = (U0[k] - shift) % P; if(p < 0) p += P;
+      const i0 = Math.floor(p), f = p - i0;
+      const a = i0 <= N - 1 ? i0 : P - i0, i1 = i0 + 1, b = (i1 % P) <= N - 1 ? (i1 % P) : P - (i1 % P);
+      const ta = base + a*3, tb = base + b*3, s3 = k*3;
+      for(let c = 0; c < 3; c++){
+        const v = S[s3 + c] + T[ta + c]*(1 - f) + T[tb + c]*f;
+        out[o4 + c] = O[o4 + c] + (v - O[o4 + c]) * wt;
+      }
+    }
+  }
+  CYL.g.putImageData(CYL.img, 0, 0);
+}
+
+/* ---------- comb shimmer, golden motes, brass glints ---------- */
+const CB = SCENE.comb, NT = CB.xs.length;
+let MIDI_LO = 127, MIDI_HI = 0;
+for(const s of BUILT) for(const e of s.events){ MIDI_LO = Math.min(MIDI_LO, e.m); MIDI_HI = Math.max(MIDI_HI, e.m); }
+const tooth = i => { const x = CB.xs[i], ty = CB.tipY0 + (CB.tipY1 - CB.tipY0) * i / (NT - 1);
+  return {bx:x + CB.baseDx, by:CB.baseY, tx:x + CB.tipDx, ty}; };
+const strikes = [], motes = [], glints = [], fxRnd = lcg(2024);
+let env = 0, aura = 0, nextGlint = 2;
+function onNote(e, t){
+  const i = Math.round((e.m - MIDI_LO) / Math.max(1, MIDI_HI - MIDI_LO) * (NT - 1));
+  strikes.push({i:clamp(i, 0, NT - 1), t0:t, a:clamp(e.v, 0.4, 1.2)});
+  if(strikes.length > 24) strikes.shift();
+  if(e.bass) return;
+  /* a high note may make a tree ornament catch the light */
+  if(e.m >= MIDI_HI - 0.3*(MIDI_HI - MIDI_LO) && t - lastOrnT > 0.5 && fxRnd() < 0.35) ornGlint(t, "star");
+  env = Math.min(1.2, env + 0.22 * e.v);
+  const cap = small ? 140 : 240, n = 3 + Math.floor(fxRnd()*4), tt = tooth(clamp(i, 0, NT - 1));
+  for(let k = 0; k < n && motes.length < cap; k++) motes.push({
+    x:tt.tx + (fxRnd() - 0.5)*14, y:tt.ty - 4 - fxRnd()*30, vx:(fxRnd() - 0.5)*10, vy:-(16 + fxRnd()*20),
+    age:0, life:2.2 + fxRnd()*1.8, s:1.1 + fxRnd()*1.5, ph:fxRnd()*6.28 });
+}
+function drawFx(t, dt, playingNow){
+  const g = L_FX.g; L_FX.clear();
+  g.globalCompositeOperation = "lighter";
+  /* comb: a thin bright line on the struck tooth, trembling 1-2 px, gone in ~0.4 s */
+  g.lineCap = "round";
+  for(let s = strikes.length - 1; s >= 0; s--){
+    const st = strikes[s], age = t - st.t0;
+    if(age > 0.45){ strikes.splice(s, 1); continue; }
+    const e = Math.exp(-age / 0.12) * st.a, off = Math.sin(age * 2*Math.PI * 11) * 1.4 * e, tt = tooth(st.i);
+    g.strokeStyle = "rgba(255,236,190," + (0.35*e).toFixed(3) + ")"; g.lineWidth = 3.2;
+    g.beginPath(); g.moveTo(tt.bx + off, tt.by); g.lineTo(tt.tx + off, tt.ty); g.stroke();
+    g.strokeStyle = "rgba(255,255,245," + (0.9*e).toFixed(3) + ")"; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(tt.bx + off, tt.by); g.lineTo(tt.tx + off, tt.ty); g.stroke();
+  }
+  /* golden motes */
+  for(let m = motes.length - 1; m >= 0; m--){
+    const p = motes[m]; p.age += dt;
+    if(p.age >= p.life){ motes.splice(m, 1); continue; }
+    p.vx += Math.sin(t*1.7 + p.ph) * 6 * dt; p.vy *= (1 - 0.25*dt);
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = Math.sin(Math.PI * p.age / p.life);
+    g.globalAlpha = 0.85 * a;
+    const d = p.s * 5;
+    g.drawImage(SPR_MOTE, p.x - d/2, p.y - d/2, d, d);
+  }
+  /* brass glints: rare, slow, sliding along an edge */
+  if(t > nextGlint){
+    const segs = SCENE.glints, pick = Math.floor(fxRnd() * (segs.length + 1));
+    glints.push({seg:pick < segs.length ? segs[pick] : null, t0:t, dur:1.4 + fxRnd()*0.8});
+    nextGlint = t + (playingNow ? 1.6 + fxRnd()*2.2 : 5 + fxRnd()*6);
+  }
+  for(let k = glints.length - 1; k >= 0; k--){
+    const gl = glints[k], p = (t - gl.t0) / gl.dur;
+    if(p >= 1){ glints.splice(k, 1); continue; }
+    const a = Math.sin(Math.PI * p) * (playingNow ? 0.55 : 0.4);
+    g.globalAlpha = a;
+    if(gl.seg){
+      const [[x1, y1], [x2, y2]] = gl.seg, e = p*p*(3 - 2*p);
+      const x = x1 + (x2 - x1)*e, y = y1 + (y2 - y1)*e, ang = Math.atan2(y2 - y1, x2 - x1);
+      g.save(); g.translate(x, y); g.rotate(ang); g.drawImage(SPR_GLINT, -16, -3, 32, 6); g.restore();
+    } else {
+      const [x, y] = SCENE.keyhole, d = 10 + 6*Math.sin(Math.PI*p);
+      g.drawImage(SPR_GLINT, x - d/2, y - d/2, d, d);
+      g.drawImage(SPR_GLINT, x - d, y - 1, d*2, 2); g.drawImage(SPR_GLINT, x - 1, y - d, 2, d*2);
+    }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+
+/* ---------- winding key ---------- */
+const KEY = SCENE.key;
+let keyOk = false, keyA = 0;
+function setupKey(){
+  place(keyImg, KEY.x, KEY.y, KEY.width);
+  keyImg.style.transformOrigin = KEY.originX + "% " + KEY.originY + "%";
+  keyImg.style.transform = "translate(" + (-KEY.originX) + "%," + (-KEY.originY) + "%)";
+  const ok = () => { keyOk = true; keyImg.classList.add("ok"); }, bad = () => { keyOk = false; keyImg.hidden = true; };
+  if(keyImg.complete) (keyImg.naturalWidth ? ok() : bad());
+  keyImg.addEventListener("load", ok); keyImg.addEventListener("error", bad);
+}
+function drawKey(){
+  if(!keyOk) return;
+  const c = Math.cos(keyA), s = (c < 0 ? -1 : 1) * Math.max(0.08, Math.abs(c));
+  keyImg.style.transform = "translate(" + (-KEY.originX) + "%," + (-KEY.originY) + "%) scaleY(" + s.toFixed(3) + ")";
+  /* back face a little darker, catching light as it turns */
+  keyImg.style.setProperty("--kb", (c >= 0 ? 0.92 + 0.16*c : 0.62 + 0.12*(-c)).toFixed(3));
+}
+
+/* ---------- sizing ---------- */
+function resizeAll(){
+  const r = layersEl.getBoundingClientRect();
+  if(!r.width) return;
+  K = r.width / SCENE.W; small = r.width < 520;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  for(const L of [L_SNOW, L_TREE, L_FX, L_CAND, L_JAR]) L.resize(K, dpr);
+  if(reduced()) drawStatic();
+}
+const reduced = () => !!RM.matches;
+
+/* ---------- the one loop ---------- */
+let loopId = 0, lastT = 0, motor = 0, frameN = 0;
+function noteDrain(t){
+  if(!ctx){ VQ.length = 0; return; }
+  const now = ctx.currentTime; let k = 0;
+  for(const e of VQ){
+    if(e.t <= now){ if(now - e.t < 0.25) onNote(e, t); }
+    else VQ[k++] = e;
+  }
+  VQ.length = k;
+}
+function frame(ts){
+  loopId = requestAnimationFrame(frame);
+  if(document.hidden) return;
+  const t = ts / 1000, dt = lastT ? Math.min(0.05, Math.max(0, t - lastT)) : 0.016; lastT = t; frameN++;
+  noteDrain(t);
+  /* motor: eases in on play, out (~0.8 s) on stop */
+  const target = playing && bus ? 1 : 0;
+  motor += (target - motor) * (1 - Math.exp(-dt / (target ? 0.35 : 0.27)));
+  if(motor < 0.002 && !target) motor = 0;
+  /* glows */
+  for(const G of GLOWS){
+    const k = fbm(G.n, t * G.sp);
+    G.el.style.opacity = clamp(G.base + G.amp * (k - 0.5) * 2, 0, 1).toFixed(3);
+    if(G.sc) G.el.style.transform = "scale(" + (1 + G.sc*(k - 0.5)).toFixed(3) + ")";
+  }
+  env *= Math.exp(-dt / 0.9);
+  aura += (env - aura) * (1 - Math.exp(-dt / 0.25));
+  auraEl.style.opacity = (motor * clamp(0.18 + aura*0.75, 0, 0.95)).toFixed(3);
+  drawSnow(t, dt);
+  drawFlames(t, false);
+  if(!small || frameN % 2 === 0) drawTree(t);
+  drawFx(t, dt, target === 1);
+  /* cylinder */
+  if(CYL.ok){
+    if(motor > 0){ CYL.theta += CY.speed * motor * dt; }
+    const vt = motor > 0.01 ? 1 : 0;
+    CYL.vis += (vt - CYL.vis) * (1 - Math.exp(-dt / (vt ? 0.12 : 0.35)));
+    if(!vt && CYL.vis < 0.01){ CYL.vis = 0; CYL.theta = 0; }
+    CYL.cv.style.opacity = CYL.vis.toFixed(3);
+    if(CYL.vis > 0 && motor > 0) drawCylinder();
+  }
+  /* key: one turn ~4 s while playing, then settles back facing us */
+  if(keyOk){
+    if(motor > 0.02) keyA += (2*Math.PI / KEY.turnSeconds) * motor * dt;
+    else { const tgt = Math.ceil(keyA / (2*Math.PI) - 1e-6) * 2*Math.PI; keyA += (tgt - keyA) * (1 - Math.exp(-dt / 0.5)); }
+    drawKey();
+  }
+}
+function drawStatic(){
+  /* reduced motion: only gentle, still glows; no snow, motes or rotation */
+  for(const G of GLOWS){ G.el.style.opacity = String(G.base * 0.9); G.el.style.transform = ""; }
+  auraEl.style.opacity = "0";
+  L_SNOW.clear(); L_FX.clear(); L_TREE.clear();
+  const g = L_TREE.g; g.globalCompositeOperation = "lighter";
+  for(const p of treeLights){ g.globalAlpha = 0.25; const d = 12 + p.s*5; g.drawImage(SPR_WARM, p.x - d/2, p.y - d/2, d, d); }
+  drawOrnaments(g, 0, true);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  drawFlames(0, true);
+  if(CYL.cv) CYL.cv.style.opacity = "0";
+  if(keyOk){ keyA = 0; drawKey(); }
+}
+function startVisuals(){
+  cancelAnimationFrame(loopId); loopId = 0; lastT = 0;
+  if(reduced()){ visOn = false; VQ.length = 0; drawStatic(); return; }
+  visOn = true; loopId = requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange", () => { lastT = 0; if(document.hidden) VQ.length = 0; });
+if(RM.addEventListener) RM.addEventListener("change", startVisuals);
+
+/* ---------- title fit: keep the title and subtitle on one line, shrinking them if the real font is wider ---------- */
+function fitLine(el){
+  el.style.fontSize = "";
+  const rg = document.createRange(); rg.selectNodeContents(el);
+  for(let k = 0; k < 6; k++){
+    /* the text's own width (scrollWidth never reports less than the box) */
+    const avail = el.clientWidth, need = rg.getBoundingClientRect().width;
+    if(!avail || need <= avail * 0.97) break;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.max(9, fs * avail * 0.95 / need).toFixed(2) + "px";
+  }
+}
+const fitTitle = () => document.querySelectorAll(".ttl h1, .ttl p").forEach(fitLine);
+fitTitle();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitTitle);
+if(window.ResizeObserver) new ResizeObserver(fitTitle).observe(document.querySelector(".ttl"));
+window.addEventListener("resize", fitTitle);
+
+setupKey();
+if(window.ResizeObserver) new ResizeObserver(resizeAll).observe(layersEl);
+window.addEventListener("resize", resizeAll);
+resizeAll();
+const cylInit = () => { if(!CYL.ok) initCylinder(); if(!flamePlates){ initFlamePlates(); if(reduced()) drawStatic(); } };
+if(art.complete && art.naturalWidth) cylInit(); else art.addEventListener("load", cylInit);
+startVisuals();
+}
+</script>
+</body>
+</html>
